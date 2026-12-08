@@ -1,0 +1,12 @@
+.venv/
+venv/
+.git/
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+docs/
+*.log
+.DS_Store
+Thumbs.db

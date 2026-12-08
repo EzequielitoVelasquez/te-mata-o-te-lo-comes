@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¿Te Mata o Te lo Comes? — Sistema Inteligente de Triaje Micológico CRISP-ML(Q)</title>
+  <meta name="description" content="Sistema inteligente de triaje micológico y seguridad alimentaria desarrollado con CatBoost bajo la metodología CRISP-ML(Q)." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,0..100,500;9..144,0..100,600;9..144,0..100,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bone: "#FAF8F3",
+            sagePale: "#EFF4F0",
+            skyMist: "#DCEEE8",
+            sageRidge: "#84A98C",
+            forestMid: "#2F5233",
+            forest: "#18302A",
+            leaf: "#276749",
+            moss: "#3B5249",
+            terra: "#C86432",
+            crimson: "#B83227",
+            hairline: "#D5DFD8",
+          },
+          fontFamily: {
+            serif: ["Fraunces", "Georgia", "serif"],
+            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
+</head>
+<body class="bg-bone text-forest antialiased selection:bg-skyMist selection:text-forest">
+  <div id="readingProgress" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       HEADER EDITORIAL LIMPIO (RESPONSIVO MÓVIL · TABLET · ESCRITORIO)
+       ========================================================= -->
+  <header class="sticky top-0 z-50 h-[66px] sm:h-[72px] bg-[#FAF8F3]/95 backdrop-blur-md border-b border-hairline/80">
+    <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
+      <a href="#inicio" class="font-editorial font-semibold text-base sm:text-xl tracking-tight text-forest hover:opacity-80 transition-opacity shrink-0">
+        ¿Te Mata o Te lo Comes?
+      </a>
+
+      <nav aria-label="Navegación principal" class="hidden lg:block">
+        <ul class="flex items-center gap-5 xl:gap-6 text-[0.88rem] xl:text-[0.9rem]" id="navLinksDesktop">
+          <li><a href="#inicio" class="nav-link active">Inicio</a></li>
+          <li><a href="#problema-datos" class="nav-link">Datos</a></li>
+          <li><a href="#preparacion" class="nav-link">Preparación</a></li>
+          <li><a href="#modelo" class="nav-link">Modelo</a></li>
+          <li><a href="#evaluacion" class="nav-link">Evaluación</a></li>
+          <li><a href="#monitoreo" class="nav-link">Monitoreo</a></li>
+          <li><a href="#tecnologias-archivos" class="nav-link">Tecnologías</a></li>
+        </ul>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a href="#probar-modelo" class="inline-flex items-center justify-center bg-leaf hover:bg-[#1e533a] text-bone px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-[0.88rem] font-medium transition-colors whitespace-nowrap">
+          Probar modelo
+        </a>
+        <button id="navToggle" type="button" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="mobileMenu" class="lg:hidden p-2 text-forest hover:bg-sagePale rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden lg:hidden bg-bone px-4 sm:px-6 py-4 border-b border-hairline shadow-sm">
+      <ul class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 text-sm" id="navLinksMobile">
+        <li><a href="#inicio" class="nav-link inline-block">Inicio</a></li>
+        <li><a href="#problema-datos" class="nav-link inline-block">Datos</a></li>
+        <li><a href="#preparacion" class="nav-link inline-block">Preparación</a></li>
+        <li><a href="#modelo" class="nav-link inline-block">Modelo</a></li>
+        <li><a href="#evaluacion" class="nav-link inline-block">Evaluación</a></li>
+        <li><a href="#monitoreo" class="nav-link inline-block">Monitoreo</a></li>
+        <li><a href="#tecnologias-archivos" class="nav-link inline-block">Tecnologías</a></li>
+      </ul>
+      <div class="mt-4 pt-3 border-t border-hairline sm:hidden">
+        <a id="mobileCtaBtn" href="#probar-modelo" class="w-full inline-flex items-center justify-center bg-leaf hover:bg-[#1e533a] text-bone px-5 py-2.5 rounded-full text-sm font-semibold transition-colors">
+          Ir a probar el modelo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         SECCIÓN 1 — HERO EDITORIAL + ONDAS TOPOGRÁFICAS DE BORDE A BORDE
+         ========================================================= -->
+    <section id="inicio" class="bg-bone pt-8 sm:pt-12 lg:pt-14">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="max-w-3xl">
+          <p class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] text-moss mb-3 sm:mb-4">
+            Tecnologías Emergentes I · Unidad 4 · CRISP-ML(Q)
+          </p>
+
+          <h1 class="font-editorial font-semibold text-[2.25rem] sm:text-5xl lg:text-[3.85rem] leading-[1.06] tracking-tight text-forest mb-3 sm:mb-4">
+            ¿Te Mata o Te lo Comes?
+          </h1>
+
+          <p class="font-editorial text-lg sm:text-2xl text-terra font-medium mb-4 sm:mb-5">
+            Sistema Inteligente de Triaje Micológico y Seguridad Alimentaria
+          </p>
+
+          <p class="text-[0.98rem] sm:text-[1.08rem] text-moss leading-[1.68] max-w-2xl mb-7 sm:mb-8">
+            Evaluar el riesgo de toxicidad de hongos silvestres a partir de sus rasgos morfológicos observables para decidir de inmediato si deben descartarse por peligro letal, retenerse para análisis de laboratorio o aprobarse para consumo.
+          </p>
+
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 mb-9 sm:mb-10">
+            <a href="#probar-modelo" class="inline-flex items-center justify-center bg-leaf hover:bg-[#1e533a] text-bone px-7 py-3.5 rounded-full text-[0.94rem] font-semibold transition-colors">
+              Probar el modelo
+            </a>
+            <a href="#problema-datos" class="inline-flex items-center justify-center bg-transparent hover:bg-sagePale text-forest border border-forest/30 hover:border-forest px-7 py-3.5 rounded-full text-[0.94rem] font-semibold transition-colors">
+              Explorar las 6 fases
+            </a>
+          </div>
+        </div>
+
+        <div class="border-t border-hairline pt-5 pb-4" aria-label="Integrantes del equipo">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss mb-2">
+            Integrantes del equipo
+          </p>
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.92rem] sm:text-[0.95rem] text-forest font-medium leading-relaxed">
+            <span>Alessandro Junior Aranda Choque</span>
+            <span class="hidden sm:inline text-sageRidge" aria-hidden="true">·</span>
+            <span>Alan Jesus Sandoval Mamani</span>
+            <span class="hidden sm:inline text-sageRidge" aria-hidden="true">·</span>
+            <span>Eduardo Gabriel Viscarra Quisbert</span>
+            <span class="hidden sm:inline text-sageRidge" aria-hidden="true">·</span>
+            <span>Ezequiel Adrian Velasquez Cordova</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ondas topográficas de borde a borde -->
+      <div class="w-full overflow-hidden mt-1" aria-hidden="true">
+        <svg class="block w-full h-24 sm:h-32 lg:h-36 -mb-px" viewBox="0 0 1440 200" preserveAspectRatio="none" fill="none">
+          <path d="M 0 112 C 260 32, 540 146, 860 72 C 1100 18, 1290 66, 1440 94 L 1440 200 L 0 200 Z" fill="#DCEEE8" />
+          <path d="M 0 132 C 300 74, 580 154, 920 104 C 1150 70, 1320 96, 1440 120 L 1440 200 L 0 200 Z" fill="#84A98C" />
+          <path d="M 0 156 C 340 108, 660 176, 1020 134 C 1220 112, 1350 132, 1440 148 L 1440 200 L 0 200 Z" fill="#2F5233" />
+          <path d="M 0 178 C 360 148, 720 192, 1100 162 C 1260 150, 1365 162, 1440 174 L 1440 200 L 0 200 Z" fill="#18302A" />
+        </svg>
+      </div>
+
+      <!-- Franja de 3 indicadores clave integrada al Hero -->
+      <div class="bg-forest text-bone py-8 sm:py-9">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 divide-y sm:divide-y-0 sm:divide-x divide-bone/15">
+            <div class="sm:pr-6 lg:pr-8">
+              <p id="heroRecall" class="font-mono text-3xl sm:text-4xl font-semibold text-skyMist">--</p>
+              <p class="font-mono text-xs uppercase tracking-[0.14em] text-bone/85 mt-1.5">Recall Venenoso</p>
+              <p class="text-sm text-bone/65 mt-0.5">Meta ≥ 97 % en conjunto de prueba</p>
+            </div>
+            <div class="pt-5 sm:pt-0 sm:px-6 lg:px-8">
+              <p id="heroAcc" class="font-mono text-3xl sm:text-4xl font-semibold text-bone">--</p>
+              <p class="font-mono text-xs uppercase tracking-[0.14em] text-bone/85 mt-1.5">Accuracy Global</p>
+              <p class="text-sm text-bone/65 mt-0.5">Meta ≥ 95 % sobre 20 % reservado</p>
+            </div>
+            <div class="pt-5 sm:pt-0 sm:pl-6 lg:pl-8">
+              <p id="heroRows" class="font-mono text-3xl sm:text-4xl font-semibold text-sageRidge">61,069</p>
+              <p class="font-mono text-xs uppercase tracking-[0.14em] text-bone/85 mt-1.5">Ejemplares Auditados</p>
+              <p class="text-sm text-bone/65 mt-0.5">173 especies · Secondary Mushroom</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <svg class="section-wave bg-forest" viewBox="0 0 1440 70" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path d="M 0 22 C 340 74, 700 4, 1060 44 C 1240 64, 1365 36, 1440 20 L 1440 70 L 0 70 Z" fill="#EFF4F0" />
+      </svg>
+    </section>
+
+    <!-- =========================================================
+         SECCIÓN 2 — FASE 1 · PROBLEMA Y DATOS (#EFF4F0)
+         ========================================================= -->
+    <section id="problema-datos" class="bg-sagePale py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-12 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Fase 01 / Problema y datos
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            Decisión operativa, criterio de éxito y anatomía del dataset
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            En seguridad alimentaria micológica el error es asimétrico: descartar un hongo comestible es un costo menor, pero clasificar un ejemplar venenoso como comestible conlleva riesgo vital.
+          </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-12 reveal-fade">
+          <div class="lg:col-span-6">
+            <h3 class="font-editorial text-2xl font-semibold text-forest mb-3">Protocolo graduado en campo</h3>
+            <p class="text-[0.96rem] text-moss leading-[1.65] mb-5">
+              El modelo traduce la probabilidad estimada de toxicidad (<code class="font-mono text-sm text-forest">predict_proba</code>) en tres decisiones concretas:
+            </p>
+            <div class="divide-y divide-hairline border-t border-b border-hairline">
+              <div class="py-4 flex items-start gap-3.5 sm:gap-5">
+                <span class="font-mono text-sm font-semibold text-crimson w-16 sm:w-20 shrink-0 pt-0.5">&gt; 70 %</span>
+                <div>
+                  <p class="text-[0.98rem] font-semibold text-forest">Peligro letal — Descartar de inmediato</p>
+                  <p class="text-[0.9rem] text-moss mt-0.5 leading-relaxed">Prohibir el consumo y lavar a fondo manos y utensilios que tuvieron contacto.</p>
+                </div>
+              </div>
+              <div class="py-4 flex items-start gap-3.5 sm:gap-5">
+                <span class="font-mono text-sm font-semibold text-terra w-16 sm:w-20 shrink-0 pt-0.5">30–70 %</span>
+                <div>
+                  <p class="text-[0.98rem] font-semibold text-forest">Zona de incertidumbre — Cuarentena y laboratorio</p>
+                  <p class="text-[0.9rem] text-moss mt-0.5 leading-relaxed">No ingerir; conservar en bolsa de papel ventilada y remitir a un micólogo.</p>
+                </div>
+              </div>
+              <div class="py-4 flex items-start gap-3.5 sm:gap-5">
+                <span class="font-mono text-sm font-semibold text-leaf w-16 sm:w-20 shrink-0 pt-0.5">&lt; 30 %</span>
+                <div>
+                  <p class="text-[0.98rem] font-semibold text-forest">Apto para consumo — Verificación visual</p>
+                  <p class="text-[0.9rem] text-moss mt-0.5 leading-relaxed">Autorizar aprovechamiento gastronómico tras lavado y cocción estándar completa.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 space-y-4 text-[0.98rem] text-moss leading-[1.68]">
+            <h3 class="font-editorial text-2xl font-semibold text-forest">Criterio de éxito y fuente pública</h3>
+            <p>
+              Sobre el <strong class="text-forest">20 % de prueba reservado</strong>, el modelo debe superar simultáneamente <span class="font-mono text-forest font-semibold">Accuracy ≥ 95 %</span> y <span class="font-mono text-leaf font-semibold">Recall Venenoso ≥ 97 %</span>, minimizando al máximo los falsos negativos letales.
+            </p>
+            <p>
+              <strong class="text-forest">Origen:</strong> <em>Secondary Mushroom Dataset</em> (UCI ID 848 / Kaggle <code class="font-mono text-xs sm:text-sm text-forest break-all sm:break-normal">joebeachcapital/secondary-mushroom-dataset</code>), integrado por <strong id="p1RawRows" class="font-mono text-forest">61,069</strong> registros y <strong id="p1RawCols" class="font-mono text-forest">21</strong> columnas correspondientes a <strong class="text-forest">173 especies fúngicas</strong> (<span id="p1Balance">55.49 % venenosos / 44.51 % comestibles</span>).
+            </p>
+            <p>
+              Se seleccionaron únicamente las <strong class="text-forest">8 variables físicas observables a simple vista</strong> —todas con <span class="font-mono text-leaf font-semibold">0 % de valores nulos</span>— y se descartaron 12 columnas con alta nulidad o poco prácticas en campo.
+            </p>
+          </div>
+        </div>
+
+        <!-- Diccionario interactivo -->
+        <div class="mb-10 reveal-fade">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-hairline mb-5">
+            <div>
+              <h3 class="font-editorial text-2xl font-semibold text-forest">Diccionario interactivo de las 21 variables</h3>
+              <p class="text-[0.92rem] text-moss mt-1">Filtra por rol o busca cualquier variable para consultar unidad, nulos reales y criterio de selección.</p>
+            </div>
+            <div class="relative w-full md:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-moss absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="search"
+                id="dictSearch"
+                placeholder="Buscar variable o significado..."
+                aria-label="Buscar en el diccionario de variables"
+                class="w-full bg-bone border border-hairline rounded-full pl-11 pr-4 py-2 text-sm text-forest placeholder:text-moss/80 focus:outline-none focus:border-leaf transition-colors"
+              />
+            </div>
+          </div>
+
+          <div id="dictFilterTabs" class="flex flex-wrap gap-x-4 gap-y-2 sm:gap-6 text-[0.88rem] sm:text-[0.92rem] mb-4">
+            <button type="button" data-filter="all" class="dict-tab font-semibold text-forest border-b-2 border-forest pb-1.5 transition-colors">Todas (21)</button>
+            <button type="button" data-filter="target" class="dict-tab text-moss hover:text-forest pb-1.5 border-b-2 border-transparent transition-colors">Objetivo (1)</button>
+            <button type="button" data-filter="input" class="dict-tab text-moss hover:text-forest pb-1.5 border-b-2 border-transparent transition-colors">Entradas de campo (8)</button>
+            <button type="button" data-filter="discarded" class="dict-tab text-moss hover:text-forest pb-1.5 border-b-2 border-transparent transition-colors">Descartadas (12)</button>
+          </div>
+
+          <div class="overflow-x-auto bg-bone soft-surface p-2 sm:p-4">
+            <table class="w-full min-w-[600px] text-left border-collapse text-[0.88rem] sm:text-[0.9rem]">
+              <thead>
+                <tr class="border-b border-hairline font-mono text-xs uppercase tracking-wider text-moss">
+                  <th class="py-3.5 px-4">Variable</th>
+                  <th class="py-3.5 px-4">Rol</th>
+                  <th class="py-3.5 px-4">Tipo / Unidad</th>
+                  <th class="py-3.5 px-4">Nulos reales</th>
+                  <th class="py-3.5 px-4">Significado y criterio</th>
+                </tr>
+              </thead>
+              <tbody id="dictTableBody" class="divide-y divide-hairline"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-3xl reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q1
+          </p>
+          <p class="text-[0.95rem] text-forest leading-[1.65]">
+            Se verificó directamente en <code class="font-mono text-sm">secondary_data.csv</code> que las 8 variables seleccionadas corresponden a atributos físicos observables a simple vista en campo, presentan <strong>0 % de datos faltantes</strong> y aportan señal suficiente para discriminar especies tóxicas sin pruebas químicas previas.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 1 (#EFF4F0) -> Fase 2 (#FAF8F3) -->
+    <svg class="section-wave bg-sagePale" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 38 C 320 4, 680 74, 1080 22 C 1255 2, 1370 18, 1440 30 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 50 C 340 16, 700 78, 1100 32 C 1270 14, 1375 28, 1440 40 L 1440 80 L 0 80 Z" fill="#FAF8F3" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 3 — FASE 2 · PREPARACIÓN DE DATOS (#FAF8F3)
+         ========================================================= -->
+    <section id="preparacion" class="bg-bone py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-10 sm:mb-11 reveal-fade">
+          <header class="max-w-3xl">
+            <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+              Fase 02 / Preparación de los datos
+            </p>
+            <h2 class="font-editorial font-semibold text-2xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+              Flujo de depuración, ratios morfológicos y partición sin fuga
+            </h2>
+            <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+              Cada transformación ejecutada en <code class="font-mono text-sm text-forest">ml/train.py</code> y <code class="font-mono text-sm text-forest">ml/features.py</code> queda respaldada por conteos exactos de filas antes y después.
+            </p>
+          </header>
+          <a href="/api/download/dataset-clean" download class="inline-flex items-center justify-center self-start md:self-auto shrink-0 bg-sagePale hover:bg-skyMist text-forest border border-hairline hover:border-leaf px-5 py-2.5 rounded-full text-xs font-mono font-semibold transition-colors">
+            Descargar CSV limpio (60,884 filas)
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6 lg:gap-0 border-t border-b border-hairline py-6 lg:py-0 lg:divide-x divide-hairline mb-10 reveal-fade">
+          <div class="lg:py-5 lg:pr-6">
+            <span class="font-mono text-[11px] sm:text-xs uppercase tracking-wider text-moss">01 · Original</span>
+            <p id="f2Raw" class="font-mono text-2xl sm:text-3xl font-semibold text-forest mt-1">61,069</p>
+            <span class="text-xs sm:text-sm text-moss">21 columnas · sep «;»</span>
+          </div>
+          <div class="lg:py-5 lg:px-6">
+            <span class="font-mono text-[11px] sm:text-xs uppercase tracking-wider text-moss">02 · Depurado</span>
+            <p id="f2Clean" class="font-mono text-2xl sm:text-3xl font-semibold text-forest mt-1">60,884</p>
+            <span id="f2DupSub" class="text-xs sm:text-sm text-moss">−185 duplicados exactos</span>
+          </div>
+          <div class="lg:py-5 lg:px-6">
+            <span class="font-mono text-[11px] sm:text-xs uppercase tracking-wider text-moss">03 · Entrenamiento</span>
+            <p id="f2Train" class="font-mono text-2xl sm:text-3xl font-semibold text-leaf mt-1">48,707</p>
+            <span class="text-xs sm:text-sm text-moss">80 % estratificado · CV 5-Fold</span>
+          </div>
+          <div class="lg:py-5 lg:pl-6">
+            <span class="font-mono text-[11px] sm:text-xs uppercase tracking-wider text-moss">04 · Prueba</span>
+            <p id="f2Test" class="font-mono text-2xl sm:text-3xl font-semibold text-terra mt-1">12,177</p>
+            <span class="text-xs sm:text-sm text-moss">20 % reservado hasta Fase 4</span>
+          </div>
+        </div>
+
+        <ol id="prepStepsList" class="divide-y divide-hairline border-b border-hairline mb-10 reveal-fade"></ol>
+
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-3xl reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q2
+          </p>
+          <p class="text-[0.95rem] text-forest leading-[1.65]">
+            La auditoría automática previa al modelado confirmó <span class="font-mono font-semibold text-leaf">0 valores nulos</span>, <span class="font-mono font-semibold text-leaf">0 filas duplicadas</span>, <span class="font-mono font-semibold text-leaf">0 etiquetas contradictorias</span> y la exclusión completa de <code class="font-mono text-sm">class</code> en la matriz <code class="font-mono text-sm">X</code>.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 2 (#FAF8F3) -> Fase 3 (#EFF4F0) -->
+    <svg class="section-wave bg-bone" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 26 C 320 74, 680 6, 1040 48 C 1230 68, 1360 36, 1440 20 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 38 C 340 78, 700 18, 1060 56 C 1240 72, 1365 44, 1440 30 L 1440 80 L 0 80 Z" fill="#EFF4F0" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 4 — FASE 3 · MODELO (#EFF4F0)
+         ========================================================= -->
+    <section id="modelo" class="bg-sagePale py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-11 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Fase 03 / Modelado supervisado
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            CatBoost Classifier frente a Random Forest (Baseline)
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            Validación cruzada estratificada de 5 pliegues ejecutada exclusivamente sobre el 80 % de entrenamiento (<code class="font-mono text-sm text-forest">random_state=42</code>).
+          </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-12 reveal-fade">
+          <div class="lg:col-span-7 space-y-4 text-[0.98rem] text-moss leading-[1.68]">
+            <h3 class="font-editorial text-2xl font-semibold text-forest">Justificación del algoritmo elegido</h3>
+            <p>
+              Mientras <strong class="text-forest">Random Forest Classifier</strong> exige expansión <em>One-Hot</em> y quedó debajo del umbral mínimo de Recall (96.84 % en CV), <strong class="text-forest">CatBoost Classifier</strong> procesa nativamente <code class="font-mono text-sm text-forest">cap-shape</code>, <code class="font-mono text-sm text-forest">cap-color</code>, <code class="font-mono text-sm text-forest">gill-color</code> y <code class="font-mono text-sm text-forest">season</code> mediante <em>Ordered Target Statistics</em> sin fuga de objetivo.
+            </p>
+            <p>
+              Sus árboles simétricos capturan interacciones no lineales entre sombrero, tallo y láminas, y la ponderación <code class="font-mono text-sm text-forest">class_weights=[1.0, 1.4]</code> penaliza específicamente los falsos negativos sobre ejemplares venenosos.
+            </p>
+            <p>
+              Los <strong class="text-forest">3 ratios morfológicos internos</strong> (<code class="font-mono text-sm text-forest">height_to_cap_ratio</code>, <code class="font-mono text-sm text-forest">stem_slenderness</code>, <code class="font-mono text-sm text-forest">has_stem</code>) elevan la exactitud y el ROC-AUC sin pedir entradas adicionales en el formulario.
+            </p>
+          </div>
+
+          <div class="lg:col-span-5">
+            <h3 class="font-editorial text-2xl font-semibold text-forest mb-4">Parámetros principales</h3>
+            <dl id="hpGrid" class="divide-y divide-hairline border-t border-b border-hairline text-[0.92rem]"></dl>
+          </div>
+        </div>
+
+        <div class="mb-10 reveal-fade">
+          <h3 class="font-editorial text-2xl font-semibold text-forest mb-2">Comparativa en validación cruzada (5-Fold · Train 80 %)</h3>
+          <p class="text-[0.92rem] text-moss mb-4">Promedio ± desviación estándar entre los 5 pliegues compartidos.</p>
+          <div class="overflow-x-auto bg-bone soft-surface p-2 sm:p-4">
+            <table class="w-full min-w-[620px] text-left border-collapse text-[0.88rem] sm:text-[0.92rem]">
+              <thead>
+                <tr class="border-b border-hairline font-mono text-xs uppercase tracking-wider text-moss">
+                  <th class="py-3.5 px-4">Modelo evaluado</th>
+                  <th class="py-3.5 px-4">Rol</th>
+                  <th class="py-3.5 px-4">Accuracy (CV)</th>
+                  <th class="py-3.5 px-4">Recall Venenoso</th>
+                  <th class="py-3.5 px-4">F1-Score</th>
+                  <th class="py-3.5 px-4">ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="cvTableBody" class="divide-y divide-hairline"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-3xl reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q3
+          </p>
+          <p class="text-[0.95rem] text-forest leading-[1.65]">
+            Se fijó <code class="font-mono text-sm">random_state=42</code> en la partición, la validación cruzada 5-Fold y el entrenamiento de ambos algoritmos, preservando artefactos reproducibles (<code class="font-mono text-sm">mushroom_catboost.cbm</code> y <code class="font-mono text-sm">baseline_rf.joblib</code>).
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 3 (#EFF4F0) -> Fase 4 (#FAF8F3) -->
+    <svg class="section-wave bg-sagePale" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 42 C 360 4, 720 74, 1100 24 C 1265 4, 1370 22, 1440 34 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 54 C 380 18, 740 78, 1120 34 C 1275 16, 1375 32, 1440 44 L 1440 80 L 0 80 Z" fill="#FAF8F3" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 5 — FASE 4 · EVALUACIÓN (GRÁFICOS NATIVOS EN COLUMNA ÚNICA)
+         ========================================================= -->
+    <section id="evaluacion" class="bg-bone py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-11 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Fase 04 / Evaluación en prueba reservada
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            Desempeño verificado sobre el 20 % jamás visto
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            Métricas y visualizaciones interactivas generadas en vivo desde <code class="font-mono text-sm text-forest">/api/metadata</code> sobre los <strong id="evalTestN" class="font-mono text-forest">12,177</strong> especímenes reservados en la Fase 2.
+          </p>
+        </header>
+
+        <!-- 4 Métricas con reglas superiores editoriales -->
+        <div id="evalMetricsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-14 reveal-fade"></div>
+
+        <!-- VISUALIZACIONES INTERACTIVAS NATIVAS EN UNA SOLA COLUMNA AMPLIA -->
+        <div class="max-w-4xl mx-auto space-y-12 mb-12">
+
+          <!-- 1. Matriz de Confusión Interactiva (HTML/CSS puro) -->
+          <article class="bg-sagePale soft-surface p-4 sm:p-9 reveal-fade">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+              <div>
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-moss mb-1">Visualización 01 · Conjunto de prueba (n = 12,177)</p>
+                <h3 class="font-editorial text-xl sm:text-2xl font-semibold text-forest">Matriz de Confusión Interactiva</h3>
+              </div>
+              <p class="text-sm text-moss">Toca o haz clic sobre una celda para inspeccionar su impacto.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-[110px_1fr_1fr] gap-3 items-center mb-5">
+              <div class="hidden sm:block"></div>
+              <div class="hidden sm:block text-center font-mono text-xs uppercase tracking-wider text-moss font-semibold py-1">
+                Predicho: Comestible (e)
+              </div>
+              <div class="hidden sm:block text-center font-mono text-xs uppercase tracking-wider text-moss font-semibold py-1">
+                Predicho: Venenoso (p)
+              </div>
+
+              <!-- Fila Real: Comestible -->
+              <div class="font-mono text-xs uppercase tracking-wider text-moss font-semibold sm:text-right sm:pr-3 pt-1 sm:pt-0">
+                Real: Comestible (e)
+              </div>
+              <div id="cmCellTN" data-cm-key="tn" class="cm-cell bg-skyMist border-leaf/40 p-4 sm:p-6 text-center">
+                <span class="sm:hidden font-mono text-[10px] uppercase tracking-wider text-moss block mb-1">Predicho: Comestible (e)</span>
+                <span class="font-mono text-xs uppercase tracking-wider text-leaf font-semibold block">Verdadero Negativo (TN)</span>
+                <span id="cmValTN" class="font-mono text-3xl sm:text-4xl font-semibold text-forest block my-1.5 sm:my-2">--</span>
+                <span id="cmPctTN" class="font-mono text-xs text-moss block">-- % de comestibles reales</span>
+              </div>
+              <div id="cmCellFP" data-cm-key="fp" class="cm-cell bg-[#FAF0E6] border-terra/40 p-4 sm:p-6 text-center">
+                <span class="sm:hidden font-mono text-[10px] uppercase tracking-wider text-moss block mb-1">Predicho: Venenoso (p)</span>
+                <span class="font-mono text-xs uppercase tracking-wider text-terra font-semibold block">Falso Positivo (FP)</span>
+                <span id="cmValFP" class="font-mono text-3xl sm:text-4xl font-semibold text-forest block my-1.5 sm:my-2">--</span>
+                <span id="cmPctFP" class="font-mono text-xs text-moss block">-- % de comestibles reales</span>
+              </div>
+
+              <!-- Fila Real: Venenoso -->
+              <div class="font-mono text-xs uppercase tracking-wider text-moss font-semibold sm:text-right sm:pr-3 pt-2 sm:pt-0">
+                Real: Venenoso (p)
+              </div>
+              <div id="cmCellFN" data-cm-key="fn" class="cm-cell bg-[#F8ECEA] border-crimson/50 p-4 sm:p-6 text-center">
+                <span class="sm:hidden font-mono text-[10px] uppercase tracking-wider text-crimson/80 block mb-1">Predicho: Comestible (e)</span>
+                <span class="font-mono text-xs uppercase tracking-wider text-crimson font-semibold block">Falso Negativo (FN)</span>
+                <span id="cmValFN" class="font-mono text-3xl sm:text-4xl font-semibold text-crimson block my-1.5 sm:my-2">--</span>
+                <span id="cmPctFN" class="font-mono text-xs text-crimson/90 block">-- % de venenosos reales</span>
+              </div>
+              <div id="cmCellTP" data-cm-key="tp" class="cm-cell bg-skyMist border-leaf/40 p-4 sm:p-6 text-center">
+                <span class="sm:hidden font-mono text-[10px] uppercase tracking-wider text-moss block mb-1">Predicho: Venenoso (p)</span>
+                <span class="font-mono text-xs uppercase tracking-wider text-leaf font-semibold block">Verdadero Positivo (TP)</span>
+                <span id="cmValTP" class="font-mono text-3xl sm:text-4xl font-semibold text-forest block my-1.5 sm:my-2">--</span>
+                <span id="cmPctTP" class="font-mono text-xs text-leaf font-semibold block">-- % de venenosos reales</span>
+              </div>
+            </div>
+
+            <div id="cmInspector" class="bg-bone rounded-2xl px-4 sm:px-5 py-4 border border-hairline text-[0.9rem] sm:text-[0.94rem] text-forest leading-relaxed">
+              Cargando detalle operativo de la matriz de confusión...
+            </div>
+          </article>
+
+          <!-- 2. Importancia de Variables (Chart.js interactivo) -->
+          <article class="bg-sagePale soft-surface p-4 sm:p-9 reveal-fade">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-moss mb-1">Visualización 02 · CatBoost PredictionValuesChange</p>
+                <h3 class="font-editorial text-xl sm:text-2xl font-semibold text-forest">Importancia de Variables</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-moss">
+                <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-leaf"></span>Entrada de campo (8)</span>
+                <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-terra"></span>Ratio interno derivado (3)</span>
+              </div>
+            </div>
+            <div class="bg-bone rounded-2xl p-3 sm:p-6 border border-hairline overflow-hidden">
+              <div class="relative h-[450px] sm:h-[400px] lg:h-[420px] w-full min-w-0">
+                <canvas id="featureImportanceChart" aria-label="Gráfico interactivo de importancia de variables"></canvas>
+              </div>
+            </div>
+            <p class="text-sm text-moss mt-4 leading-relaxed">
+              El grosor del tallo (<code class="font-mono text-xs text-forest">stem-width</code>), el diámetro del sombrero y el color de las láminas lideran la discriminación, complementados por los ratios morfológicos internos.
+            </p>
+          </article>
+
+          <!-- 3. Curvas ROC y Precision–Recall (Chart.js interactivo con selector) -->
+          <article class="bg-sagePale soft-surface p-4 sm:p-9 reveal-fade">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-moss mb-1">Visualización 03 · Comparativa CatBoost vs. Random Forest</p>
+                <h3 class="font-editorial text-xl sm:text-2xl font-semibold text-forest">Curvas Diagnósticas ROC y Precision–Recall</h3>
+              </div>
+              <div id="curveModeTabs" class="inline-flex self-start sm:self-auto bg-bone p-1 rounded-full border border-hairline">
+                <button type="button" data-curve="roc" class="curve-tab bg-leaf text-bone px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">Curva ROC</button>
+                <button type="button" data-curve="pr" class="curve-tab text-moss hover:text-forest px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">Precision–Recall</button>
+              </div>
+            </div>
+            <div class="bg-bone rounded-2xl p-3 sm:p-6 border border-hairline overflow-hidden">
+              <div class="relative h-[280px] sm:h-[340px] lg:h-[370px] w-full min-w-0">
+                <canvas id="rocPrChart" aria-label="Curvas interactivas ROC y Precision-Recall"></canvas>
+              </div>
+            </div>
+            <p id="rocPrCaption" class="text-sm text-moss mt-4 leading-relaxed">
+              CatBoost supera de manera consistente al baseline Random Forest en todo el espectro de umbrales operativos (ROC-AUC 0.9991 frente a 0.9962).
+            </p>
+          </article>
+
+          <!-- 4. Distribución de Probabilidades y Zonas de Triaje (Chart.js interactivo) -->
+          <article class="bg-sagePale soft-surface p-4 sm:p-9 reveal-fade">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-moss mb-1">Visualización 04 · Separación de probabilidades (escala log)</p>
+                <h3 class="font-editorial text-xl sm:text-2xl font-semibold text-forest">Distribución en Prueba y Zonas Operativas</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-moss">
+                <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-leaf"></span>Comestible real (e)</span>
+                <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-crimson"></span>Venenoso real (p)</span>
+              </div>
+            </div>
+            <div class="bg-bone rounded-2xl p-3 sm:p-6 border border-hairline overflow-hidden">
+              <div class="grid grid-cols-3 gap-1.5 text-center font-mono text-[10px] sm:text-xs pb-3 mb-3 border-b border-hairline leading-snug">
+                <span class="text-leaf font-semibold">&lt; 30 % · Apto</span>
+                <span class="text-terra font-semibold">30 % – 70 % · Laboratorio</span>
+                <span class="text-crimson font-semibold">&gt; 70 % · Peligro Letal</span>
+              </div>
+              <div class="relative h-[260px] sm:h-[330px] lg:h-[360px] w-full min-w-0">
+                <canvas id="probZonesChart" aria-label="Distribución interactiva de probabilidades por clase real"></canvas>
+              </div>
+            </div>
+            <p id="zonesCaption" class="text-sm text-moss mt-4 leading-relaxed"></p>
+          </article>
+
+        </div>
+
+        <div class="border-t border-b border-hairline py-7 mb-9 max-w-4xl mx-auto reveal-fade">
+          <h3 class="font-editorial text-2xl font-semibold text-forest mb-2">Conclusión frente al criterio de éxito y alcance</h3>
+          <p id="evalConclusionText" class="text-[0.98rem] text-moss leading-[1.68]"></p>
+        </div>
+
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-4xl mx-auto reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q4
+          </p>
+          <p class="text-[0.95rem] text-forest leading-[1.65]">
+            La evaluación final se ejecutó estrictamente sobre el 20 % reservado en la Fase 2 (<span id="qa4TestN" class="font-mono font-semibold">12,177</span> especímenes únicos) que nunca intervino en el entrenamiento ni en la validación cruzada.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 4 (#FAF8F3) -> Fase 5 (#EFF4F0) -->
+    <svg class="section-wave bg-bone" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 28 C 340 76, 700 8, 1060 48 C 1240 68, 1365 36, 1440 22 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 40 C 360 80, 720 20, 1080 56 C 1250 74, 1370 46, 1440 32 L 1440 80 L 0 80 Z" fill="#EFF4F0" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 6 — FASE 5 · PROBAR EL MODELO (#EFF4F0)
+         ========================================================= -->
+    <section id="probar-modelo" class="bg-sagePale py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-9 sm:mb-10 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Fase 05 / Despliegue y laboratorio experimental
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            Probar el modelo de triaje en vivo
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            Selecciona uno de los tres casos precargados o ajusta las 8 variables observables en campo para consultar <code class="font-mono text-sm text-forest">mushroom_catboost.cbm</code> en tiempo real.
+          </p>
+        </header>
+
+        <!-- 3 Casos precargados -->
+        <div id="presetsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 sm:mb-9 reveal-fade"></div>
+
+        <!-- Mesa experimental 2 columnas de IGUAL ancho (50/50) e IGUAL altura -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 sm:mb-12 reveal-fade">
+          <form id="predictForm" novalidate class="bg-bone soft-surface p-5 sm:p-8 flex flex-col justify-between h-full">
+            <div>
+              <div class="pb-4 mb-6 border-b border-hairline">
+                <h3 class="font-editorial text-xl sm:text-2xl font-semibold text-forest">Variables observables en campo</h3>
+                <p class="text-sm text-moss mt-1">8 rasgos físicos visibles; los 3 ratios anatómicos se derivan internamente.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
+                <div class="sm:col-span-2">
+                  <label for="capDiameter" class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm font-semibold text-forest mb-2">
+                    <span>1. Diámetro del sombrero <span class="font-mono font-normal text-xs text-moss">(cap-diameter)</span></span>
+                    <span class="font-mono text-xs text-terra">cm · típico 1.3–15.2</span>
+                  </label>
+                  <div class="grid grid-cols-[1fr_76px] sm:grid-cols-[1fr_84px] gap-3 sm:gap-4 items-center">
+                    <input type="range" id="capDiameterRange" class="editorial-range" min="0.4" max="35" step="0.1" value="9.5" aria-label="Control deslizante de diámetro del sombrero" />
+                    <input type="number" id="capDiameter" name="cap-diameter" min="0.1" max="80" step="0.1" value="9.5" required class="font-mono text-sm text-right bg-white border border-hairline rounded-xl px-3 py-2 text-forest focus:outline-none focus:border-leaf" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="capShape" class="flex items-baseline justify-between text-sm font-semibold text-forest mb-2">
+                    <span>2. Forma sombrero</span>
+                    <span class="font-mono text-xs text-moss">cap-shape</span>
+                  </label>
+                  <select id="capShape" name="cap-shape" class="w-full bg-white border border-hairline rounded-xl px-3 py-2.5 text-sm text-forest focus:outline-none focus:border-leaf"></select>
+                </div>
+
+                <div>
+                  <label class="flex items-baseline justify-between text-sm font-semibold text-forest mb-2">
+                    <span>4. ¿Magulla/sangra?</span>
+                    <span class="font-mono text-xs text-moss">t / f</span>
+                  </label>
+                  <div id="bruiseToggle" role="group" aria-label="¿Se magulla o sangra?" class="grid grid-cols-2 gap-2">
+                    <button type="button" data-value="f" class="seg-btn py-2.5 rounded-full text-sm font-semibold border transition-colors">No (f)</button>
+                    <button type="button" data-value="t" class="seg-btn py-2.5 rounded-full text-sm font-semibold border transition-colors">Sí (t)</button>
+                  </div>
+                  <input type="hidden" id="bruiseInput" name="does-bruise-or-bleed" value="f" />
+                </div>
+
+                <div>
+                  <label for="capColor" class="flex items-baseline justify-between text-sm font-semibold text-forest mb-2">
+                    <span>3. Color sombrero</span>
+                    <span class="font-mono text-xs text-moss">cap-color</span>
+                  </label>
+                  <div class="flex items-center gap-2.5">
+                    <span id="capColorSwatch" class="w-6 h-6 rounded-full border border-forest/30 shrink-0"></span>
+                    <select id="capColor" name="cap-color" class="w-full bg-white border border-hairline rounded-xl px-3 py-2.5 text-sm text-forest focus:outline-none focus:border-leaf"></select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="gillColor" class="flex items-baseline justify-between text-sm font-semibold text-forest mb-2">
+                    <span>5. Color láminas</span>
+                    <span class="font-mono text-xs text-moss">gill-color</span>
+                  </label>
+                  <div class="flex items-center gap-2.5">
+                    <span id="gillColorSwatch" class="w-6 h-6 rounded-full border border-forest/30 shrink-0"></span>
+                    <select id="gillColor" name="gill-color" class="w-full bg-white border border-hairline rounded-xl px-3 py-2.5 text-sm text-forest focus:outline-none focus:border-leaf"></select>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="stemHeight" class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm font-semibold text-forest mb-2">
+                    <span>6. Altura del tallo <span class="font-mono font-normal text-xs text-moss">(stem-height)</span></span>
+                    <span class="font-mono text-xs text-terra">cm · 0 en sésiles</span>
+                  </label>
+                  <div class="grid grid-cols-[1fr_76px] sm:grid-cols-[1fr_84px] gap-3 sm:gap-4 items-center">
+                    <input type="range" id="stemHeightRange" class="editorial-range" min="0" max="28" step="0.1" value="12.0" aria-label="Control deslizante de altura del tallo" />
+                    <input type="number" id="stemHeight" name="stem-height" min="0" max="50" step="0.1" value="12.0" required class="font-mono text-sm text-right bg-white border border-hairline rounded-xl px-3 py-2 text-forest focus:outline-none focus:border-leaf" />
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="stemWidth" class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm font-semibold text-forest mb-2">
+                    <span>7. Grosor del tallo <span class="font-mono font-normal text-xs text-moss">(stem-width)</span></span>
+                    <span class="font-mono text-xs text-terra">mm · típico 0–30.1</span>
+                  </label>
+                  <div class="grid grid-cols-[1fr_76px] sm:grid-cols-[1fr_84px] gap-3 sm:gap-4 items-center">
+                    <input type="range" id="stemWidthRange" class="editorial-range" min="0" max="60" step="0.5" value="18.0" aria-label="Control deslizante de grosor del tallo" />
+                    <input type="number" id="stemWidth" name="stem-width" min="0" max="120" step="0.5" value="18.0" required class="font-mono text-sm text-right bg-white border border-hairline rounded-xl px-3 py-2 text-forest focus:outline-none focus:border-leaf" />
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="flex items-baseline justify-between text-sm font-semibold text-forest mb-2">
+                    <span>8. Estación de hallazgo</span>
+                    <span class="font-mono text-xs text-moss">season</span>
+                  </label>
+                  <div id="seasonToggle" role="group" aria-label="Estación de hallazgo" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" data-value="s" class="seg-btn py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors">Primavera</button>
+                    <button type="button" data-value="u" class="seg-btn py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors">Verano</button>
+                    <button type="button" data-value="a" class="seg-btn py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors">Otoño</button>
+                    <button type="button" data-value="w" class="seg-btn py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors">Invierno</button>
+                  </div>
+                  <input type="hidden" id="seasonInput" name="season" value="a" />
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-7 pt-5 border-t border-hairline flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
+              <button type="submit" id="predictSubmitBtn" class="w-full sm:w-auto inline-flex items-center justify-center bg-leaf hover:bg-[#1e533a] text-bone px-7 py-3 rounded-full text-sm font-semibold transition-colors">
+                Calcular toxicidad
+              </button>
+              <label class="inline-flex items-center gap-2 text-sm text-moss cursor-pointer select-none">
+                <input type="checkbox" id="livePredictToggle" checked class="accent-[#276749] rounded" />
+                <span>Cálculo automático</span>
+              </label>
+            </div>
+          </form>
+
+          <!-- Panel de Resultado de IGUAL tamaño (50/50 y misma altura) -->
+          <div id="resultPanel" aria-live="polite" class="bg-bone soft-surface p-5 sm:p-8 flex flex-col justify-between h-full">
+            <div>
+              <div class="flex flex-col items-center text-center pb-5 mb-5 border-b border-hairline">
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-moss mb-3">
+                  Estimación de toxicidad (predict_proba)
+                </p>
+
+                <svg class="w-full max-w-[260px] h-auto overflow-visible" viewBox="0 0 300 170" role="img" aria-label="Indicador semicircular de probabilidad de toxicidad">
+                  <path d="M 38 145 A 112 112 0 0 1 84.17 54.39" stroke="#276749" stroke-width="14" stroke-linecap="round" fill="none" />
+                  <path d="M 84.17 54.39 A 112 112 0 0 1 215.83 54.39" stroke="#C86432" stroke-width="14" fill="none" />
+                  <path d="M 215.83 54.39 A 112 112 0 0 1 262 145" stroke="#B83227" stroke-width="14" stroke-linecap="round" fill="none" />
+
+                  <text x="16" y="164" fill="#3B5249" font-size="11.5" font-family="JetBrains Mono">0%</text>
+                  <text x="64" y="38" fill="#276749" font-size="11.5" font-family="JetBrains Mono">30%</text>
+                  <text x="212" y="38" fill="#B83227" font-size="11.5" font-family="JetBrains Mono">70%</text>
+                  <text x="252" y="164" fill="#3B5249" font-size="11.5" font-family="JetBrains Mono">100%</text>
+
+                  <g class="gauge-needle" id="gaugeNeedle" style="transform: rotate(0deg);">
+                    <polygon points="150,50 145,145 155,145" fill="#18302A" />
+                    <circle cx="150" cy="145" r="8.5" fill="#FAF8F3" stroke="#18302A" stroke-width="3" />
+                  </g>
+                </svg>
+
+                <span id="resultPct" class="font-mono text-4xl font-semibold text-forest -mt-1">-- %</span>
+                <span id="resultClass" class="text-base font-semibold mt-1.5 text-forest">Calculando...</span>
+              </div>
+
+              <div id="actionBlock" class="border-l-2 border-crimson pl-4 mb-6">
+                <p id="actionZoneLabel" class="font-mono text-xs uppercase tracking-[0.12em] font-semibold text-crimson mb-1">Protocolo operativo</p>
+                <h4 id="actionTitle" class="font-editorial text-xl font-semibold text-forest mb-1.5">Cargando recomendación...</h4>
+                <p id="actionDetail" class="text-sm text-moss leading-relaxed mb-3"></p>
+                <ul id="actionChecklist" class="space-y-1.5 text-sm text-forest"></ul>
+              </div>
+            </div>
+
+            <div>
+              <!-- Validación del resultado SIEMPRE visible, amplia y destacada -->
+              <div id="validationDetailsBox" class="bg-sagePale rounded-2xl p-4 sm:p-5 mb-4 border border-hairline">
+                <p class="font-mono text-xs uppercase tracking-[0.16em] text-forest font-semibold mb-3.5">
+                  Validación del resultado
+                </p>
+                <div id="validationPresetGrid" class="grid grid-cols-3 divide-x divide-hairline text-center">
+                  <div class="px-1.5 sm:px-2">
+                    <span id="valExpected" class="block font-mono text-lg sm:text-2xl font-semibold text-forest whitespace-nowrap">--</span>
+                    <span class="block font-mono text-[10px] sm:text-xs uppercase tracking-wider text-moss mt-1 leading-tight">Valor esperado</span>
+                  </div>
+                  <div class="px-1.5 sm:px-2">
+                    <span id="valObtained" class="block font-mono text-lg sm:text-2xl font-semibold text-leaf whitespace-nowrap">--</span>
+                    <span class="block font-mono text-[10px] sm:text-xs uppercase tracking-wider text-moss mt-1 leading-tight">Valor obtenido</span>
+                  </div>
+                  <div class="px-1.5 sm:px-2">
+                    <span id="valErrorMargin" class="block font-mono text-lg sm:text-2xl font-semibold text-forest whitespace-nowrap">--</span>
+                    <span class="block font-mono text-[10px] sm:text-xs uppercase tracking-wider text-moss mt-1 leading-tight">Margen de error</span>
+                  </div>
+                </div>
+                <p id="validationCustomNote" class="hidden text-sm text-moss leading-relaxed">
+                  Consulta personalizada calculada directamente por el modelo CatBoost con los 8 valores ingresados en el formulario.
+                </p>
+              </div>
+
+              <!-- Desplegables editoriales opcionales -->
+              <div class="border-t border-hairline divide-y divide-hairline">
+                <details id="caseExplanationBox" class="hidden group py-3">
+                  <summary class="list-none cursor-pointer flex items-center justify-between text-xs font-mono uppercase tracking-[0.14em] text-forest font-semibold select-none">
+                    <span>Ver nota micológica</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-moss transition-transform duration-200 group-open:rotate-180"></i>
+                  </summary>
+                  <div class="pt-3">
+                    <p id="caseExplanationTitle" class="font-mono text-[11px] uppercase tracking-wider text-terra font-semibold mb-1"></p>
+                    <p id="caseExplanationText" class="text-sm text-moss leading-relaxed"></p>
+                    <p id="caseCalibrationNote" class="hidden text-xs text-moss mt-2 leading-relaxed italic"></p>
+                  </div>
+                </details>
+
+                <details class="group py-3">
+                  <summary class="list-none cursor-pointer flex items-center justify-between text-xs font-mono uppercase tracking-[0.14em] text-forest font-semibold select-none">
+                    <span>Ver características calculadas</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-moss transition-transform duration-200 group-open:rotate-180"></i>
+                  </summary>
+                  <div class="pt-3 grid grid-cols-3 divide-x divide-hairline text-center">
+                    <div class="px-2">
+                      <span id="derivedRatioH" class="block font-mono text-base font-semibold text-forest">--</span>
+                      <span class="block text-[11px] uppercase tracking-wider text-moss mt-0.5">Altura / Diám.</span>
+                    </div>
+                    <div class="px-2">
+                      <span id="derivedSlender" class="block font-mono text-base font-semibold text-forest">--</span>
+                      <span class="block text-[11px] uppercase tracking-wider text-moss mt-0.5">Esbeltez</span>
+                    </div>
+                    <div class="px-2">
+                      <span id="derivedHasStem" class="block font-mono text-base font-semibold text-forest">--</span>
+                      <span class="block text-[11px] uppercase tracking-wider text-moss mt-0.5">Tallo</span>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control de Calidad Q5 (nota editorial limpia; el desglose por caso vive en las 3 tarjetas superiores) -->
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-4xl reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q5 · Coincidencia entre Python y esta web
+          </p>
+          <p id="qaPhase5Summary" class="text-[0.95rem] text-forest leading-[1.65]">
+            Comprobando coincidencia exacta entre el modelo en Python y los resultados mostrados en esta web...
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 5 (#EFF4F0) -> Fase 6 (#FAF8F3) -->
+    <svg class="section-wave bg-sagePale" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 40 C 340 4, 700 72, 1080 24 C 1255 4, 1370 22, 1440 34 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 52 C 360 18, 720 78, 1100 34 C 1270 16, 1375 30, 1440 42 L 1440 80 L 0 80 Z" fill="#FAF8F3" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 7 — FASE 6 · MONITOREO Y ÉTICA (#FAF8F3)
+         ========================================================= -->
+    <section id="monitoreo" class="bg-bone py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-11 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Fase 06 / Monitoreo y mantenimiento
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            Deriva ecológica, umbrales de reentrenamiento y ética
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            La vigilancia continua garantiza que el clasificador responda ante biodiversidad sudamericana, cambios climáticos y nuevas temporadas de recolección.
+          </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-10 reveal-fade">
+          <div class="lg:col-span-6 space-y-4 text-[0.98rem] text-moss leading-[1.68]">
+            <h3 class="font-editorial text-2xl font-semibold text-forest">Deriva de datos en ecosistemas sudamericanos</h3>
+            <p>
+              El <em>Secondary Mushroom Dataset</em> procede principalmente de <strong class="text-forest">ecosistemas europeos</strong>. Al aplicarlo en <strong class="text-forest">bosques nublados y valles andinos de Sudamérica</strong> emergen especies nativas y variaciones de tamaño, coloración y estacionalidad acentuadas por el cambio climático.
+            </p>
+            <p>
+              Estos desplazamientos ecológicos pueden alejar nuevos ejemplares de la distribución histórica de entrenamiento.
+            </p>
+          </div>
+
+          <div class="lg:col-span-6">
+            <h3 class="font-editorial text-2xl font-semibold text-forest mb-4">Indicador y umbral de reentrenamiento</h3>
+            <div class="divide-y divide-hairline border-t border-b border-hairline">
+              <div class="py-4 flex items-start gap-3.5 sm:gap-5">
+                <span class="font-mono text-base font-semibold text-terra w-14 sm:w-16 shrink-0">&gt; 12 %</span>
+                <div>
+                  <p class="text-[0.98rem] font-semibold text-forest">Consultas mensuales en Zona de Incertidumbre (30 %–70 %)</p>
+                  <p id="monBaselineHint" class="text-[0.9rem] text-moss mt-1 leading-relaxed">
+                    Si supera el 12 % mensual frente a la línea base de prueba, se dispara auditoría de deriva y reentrenamiento.
+                  </p>
+                </div>
+              </div>
+              <div class="py-4 flex items-start gap-3.5 sm:gap-5">
+                <span class="font-mono text-base font-semibold text-leaf w-14 sm:w-16 shrink-0">+500</span>
+                <div>
+                  <p class="text-[0.98rem] font-semibold text-forest">Incorporación de registros locales validados</p>
+                  <p class="text-[0.9rem] text-moss mt-1 leading-relaxed">
+                    Al reunir al menos 500 ejemplares locales confirmados por especialistas, se reentrena y reevalúa el clasificador.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#F8ECEA] border-l-4 border-crimson px-7 py-5 rounded-r-2xl mb-10 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-crimson font-semibold mb-1.5">
+            Salvaguarda ética y supervisión humana obligatoria
+          </p>
+          <p class="text-[0.96rem] text-forest leading-[1.65]">
+            Un <strong>falso negativo</strong> conlleva riesgo real de <strong>intoxicación severa o falla hepática</strong>. Esta plataforma es una <strong>herramienta académica de triaje preliminar</strong> y <strong>nunca sustituye la validación presencial de un micólogo certificado</strong>. Ante la mínima duda, descarta el espécimen.
+          </p>
+        </div>
+
+        <aside class="border-l-2 border-leaf pl-5 py-1 max-w-3xl reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.16em] text-leaf font-semibold mb-1.5">
+            Control de Calidad Q6
+          </p>
+          <p class="text-[0.95rem] text-forest leading-[1.65]">
+            Se formalizaron el indicador vigilado (<strong>tasa mensual en Zona de Incertidumbre 30 % – 70 %</strong>), el umbral numérico de alerta (<strong>&gt; 12 % mensual</strong> o <strong>+500 registros locales validados</strong>) y la exigencia de superar una nueva evaluación estricta (<strong>Accuracy ≥ 95 %</strong> y <strong>Recall Venenoso ≥ 97 %</strong>) antes de sustituir el modelo en producción.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ondas orgánicas en capas: Fase 6 (#FAF8F3) -> Tecnologías y archivos (#EFF4F0) -->
+    <svg class="section-wave bg-bone" viewBox="0 0 1440 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M 0 38 C 360 72, 720 6, 1100 50 C 1265 68, 1375 44, 1440 30 L 1440 80 L 0 80 Z" fill="#DCEEE8" />
+      <path d="M 0 50 C 370 78, 735 18, 1120 56 C 1275 72, 1380 52, 1440 40 L 1440 80 L 0 80 Z" fill="#EFF4F0" />
+    </svg>
+
+    <!-- =========================================================
+         SECCIÓN 8 — TECNOLOGÍAS Y ARCHIVOS UTILIZADOS (#EFF4F0)
+         ========================================================= -->
+    <section id="tecnologias-archivos" class="bg-sagePale py-12 sm:py-14 lg:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <header class="max-w-3xl mb-10 reveal-fade">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-2.5">
+            Arquitectura y reproducibilidad
+          </p>
+          <h2 class="font-editorial font-semibold text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight tracking-tight text-forest mb-4">
+            Tecnologías y archivos utilizados
+          </h2>
+          <p class="text-base lg:text-[1.08rem] text-moss leading-[1.65]">
+            Stack técnico, arquitectura del sistema, archivos fuente y descargas verificables. El modelo se entrenó en Python y se consulta en tiempo real sin reentrenarse.
+          </p>
+        </header>
+
+        <!-- Arquitectura y stack tecnológico -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-9 reveal-fade">
+          <div class="bg-bone soft-surface p-5 border border-hairline">
+            <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-leaf font-semibold mb-2">Modelado y datos</p>
+            <h3 class="font-editorial text-lg font-semibold text-forest mb-1.5">Python · CatBoost</h3>
+            <p class="text-sm text-moss leading-relaxed">
+              Pipeline CRISP-ML(Q) con <span class="font-mono text-xs text-forest">pandas</span>, <span class="font-mono text-xs text-forest">scikit-learn</span> y validación cruzada estratificada 5-fold.
+            </p>
+          </div>
+
+          <div class="bg-bone soft-surface p-5 border border-hairline">
+            <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-leaf font-semibold mb-2">Backend e inferencia</p>
+            <h3 class="font-editorial text-lg font-semibold text-forest mb-1.5">FastAPI · Uvicorn</h3>
+            <p class="text-sm text-moss leading-relaxed">
+              API REST en vivo (<span class="font-mono text-xs text-forest">/api/predict</span>, <span class="font-mono text-xs text-forest">/api/metadata</span>, <span class="font-mono text-xs text-forest">/api/qa-verify</span>) con validación Pydantic.
+            </p>
+          </div>
+
+          <div class="bg-bone soft-surface p-5 border border-hairline">
+            <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-leaf font-semibold mb-2">Interfaz y gráficos</p>
+            <h3 class="font-editorial text-lg font-semibold text-forest mb-1.5">Tailwind · Chart.js</h3>
+            <p class="text-sm text-moss leading-relaxed">
+              Frontend editorial responsivo, gráficos interactivos nativos e iconografía <span class="font-mono text-xs text-forest">Lucide</span>.
+            </p>
+          </div>
+
+          <div class="bg-bone soft-surface p-5 border border-hairline">
+            <p class="font-mono text-[11px] uppercase tracking-[0.16em] text-leaf font-semibold mb-2">Empaquetado y despliegue</p>
+            <h3 class="font-editorial text-lg font-semibold text-forest mb-1.5">Docker · Render</h3>
+            <p class="text-sm text-moss leading-relaxed">
+              Entorno reproducible con modelo serializado <span class="font-mono text-xs text-forest">.cbm</span>, métricas auditables y CSV limpio.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabla de archivos del proyecto -->
+        <div id="reproducibilidad" class="reveal-fade">
+          <div class="overflow-x-auto bg-bone soft-surface p-2 sm:p-4 mb-7">
+            <table class="w-full min-w-[560px] text-left border-collapse text-[0.88rem] sm:text-[0.9rem]">
+              <thead>
+                <tr class="border-b border-hairline font-mono text-xs uppercase tracking-wider text-moss">
+                  <th class="py-3 px-4">Archivo o tecnología</th>
+                  <th class="py-3 px-4">Función en el proyecto</th>
+                </tr>
+              </thead>
+              <tbody id="reproTableBody" class="divide-y divide-hairline"></tbody>
+            </table>
+          </div>
+
+          <!-- Bloque ordenado de archivos y descargas debajo de la tabla -->
+          <div class="bg-bone soft-surface p-6 sm:p-7 border border-hairline">
+            <div class="mb-4">
+              <p class="font-mono text-xs uppercase tracking-[0.18em] text-moss font-semibold mb-1">
+                Archivos y descargas del proyecto
+              </p>
+              <p class="text-sm text-moss">
+                Descarga los datos depurados, las métricas verificables o el modelo entrenado para auditar o reproducir los resultados.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <a href="/api/download/dataset-clean" download class="inline-flex items-center justify-center text-center text-xs font-mono font-medium text-forest bg-sagePale hover:bg-skyMist border border-hairline hover:border-leaf px-4 py-3 rounded-full transition-colors">
+                Dataset limpio (.csv)
+              </a>
+              <a href="/api/download/metrics" download class="inline-flex items-center justify-center text-center text-xs font-mono font-medium text-forest bg-sagePale hover:bg-skyMist border border-hairline hover:border-leaf px-4 py-3 rounded-full transition-colors">
+                Métricas (metrics.json)
+              </a>
+              <a href="/api/download/model" download class="inline-flex items-center justify-center text-center text-xs font-mono font-medium text-forest bg-sagePale hover:bg-skyMist border border-hairline hover:border-leaf px-4 py-3 rounded-full transition-colors">
+                Modelo (catboost.cbm)
+              </a>
+              <button type="button" id="viewParamsBtn" class="inline-flex items-center justify-center text-center text-xs font-mono font-medium text-forest bg-white hover:bg-skyMist border border-hairline hover:border-leaf px-4 py-3 rounded-full transition-colors">
+                Ver parámetros
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       FOOTER SIMPLIFICADO CON ONDA CURVA LIMPIA (#18302A)
+       ========================================================= -->
+  <svg class="block w-full h-16 sm:h-20 bg-sagePale -mb-px" viewBox="0 0 1440 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <path d="M 0 100 V 58 C 360 12, 720 82, 1100 36 C 1265 16, 1370 34, 1440 48 V 100 Z" fill="#18302A" />
+  </svg>
+
+  <footer class="bg-forest text-bone pt-10 pb-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-bone/15">
+        <!-- Columna 1: Identidad del proyecto -->
+        <div class="lg:col-span-3">
+          <h3 class="font-editorial text-xl font-semibold text-bone mb-2.5">
+            ¿Te Mata o Te lo Comes?
+          </h3>
+          <p class="text-sm text-bone/75 leading-relaxed">
+            Tecnologías Emergentes I · Unidad 4 · CRISP-ML(Q)
+          </p>
+        </div>
+
+        <!-- Columna 2: Navegación compacta y equilibrada (2 columnas x 4 filas) -->
+        <div class="lg:col-span-3">
+          <h4 class="font-mono text-xs uppercase tracking-[0.18em] text-skyMist mb-3.5">Navegación</h4>
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-2 text-[0.9rem] text-bone/85">
+            <li><a href="#inicio" class="hover:text-skyMist transition-colors">Inicio</a></li>
+            <li><a href="#modelo" class="hover:text-skyMist transition-colors">Modelo</a></li>
+            <li><a href="#problema-datos" class="hover:text-skyMist transition-colors">Datos</a></li>
+            <li><a href="#evaluacion" class="hover:text-skyMist transition-colors">Evaluación</a></li>
+            <li><a href="#preparacion" class="hover:text-skyMist transition-colors">Preparación</a></li>
+            <li><a href="#probar-modelo" class="hover:text-skyMist transition-colors whitespace-nowrap">Probar modelo</a></li>
+            <li><a href="#monitoreo" class="hover:text-skyMist transition-colors">Monitoreo</a></li>
+            <li><a href="#tecnologias-archivos" class="hover:text-skyMist transition-colors">Tecnologías</a></li>
+          </ul>
+        </div>
+
+        <!-- Columna 3: Archivos y descargas en tipografía de código (JetBrains Mono) -->
+        <div class="lg:col-span-3">
+          <h4 class="font-mono text-xs uppercase tracking-[0.18em] text-skyMist mb-3.5">Archivos</h4>
+          <ul class="space-y-2.5 font-mono text-[0.82rem] text-bone/85">
+            <li>
+              <a href="/api/download/dataset-clean" download class="hover:text-skyMist transition-colors">
+                secondary_data_clean.csv
+              </a>
+            </li>
+            <li>
+              <a href="/api/download/metrics" download class="hover:text-skyMist transition-colors">
+                metrics.json
+              </a>
+            </li>
+            <li>
+              <a href="/api/download/model" download class="hover:text-skyMist transition-colors">
+                mushroom_catboost.cbm
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Columna 4: Equipo de desarrollo -->
+        <div class="lg:col-span-3">
+          <h4 class="font-mono text-xs uppercase tracking-[0.18em] text-skyMist mb-3.5">Equipo de desarrollo</h4>
+          <ul class="space-y-2 text-[0.9rem] text-bone/90">
+            <li>Alessandro Junior Aranda Choque</li>
+            <li>Alan Jesus Sandoval Mamani</li>
+            <li>Eduardo Gabriel Viscarra Quisbert</li>
+            <li>Ezequiel Adrian Velasquez Cordova</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Línea inferior única y discreta -->
+      <p class="pt-6 text-xs text-bone/60">
+        Uso académico preliminar de apoyo al triaje micológico — nunca sustituye la validación presencial de un micólogo certificado.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Modal para parámetros JSON -->
+  <div id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="modal-backdrop fixed inset-0 z-[100] bg-forest/70 items-center justify-center p-6">
+    <div class="bg-bone soft-surface max-w-4xl w-full max-h-[90vh] overflow-auto p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-hairline">
+        <h3 id="modalTitle" class="font-editorial text-xl font-semibold text-forest">Vista detallada</h3>
+        <button id="modalClose" type="button" aria-label="Cerrar ventana" class="inline-flex items-center gap-1.5 text-xs font-mono text-moss hover:text-crimson transition-colors">
+          <span>Cerrar</span>
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/static/catboost-browser.js?v=1"></script>
+  <script src="/static/app.js?v=13"></script>
+</body>
+</html>
